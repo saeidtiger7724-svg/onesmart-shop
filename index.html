@@ -552,6 +552,7 @@ html, body {
 const BASE = "https://saeidtiger7724-svg.github.io/onesmart-shop/logos/";
 const BOT_USERNAME = "onesmart1_bot";
 const SUPPORT_USERNAME = "manager_1smart1";
+const API_BASE = "https://expectations-attractions-invited-peter.trycloudflare.com";
 const CHANNEL_URL = "https://t.me/supprt_1smart1";
 
 function toPersian(text) {
@@ -559,43 +560,44 @@ function toPersian(text) {
   return String(text).replace(/[0-9]/g, d => map[d]);
 }
 
-const products = [
-  // ===== هوش مصنوعی =====
-  { id:10, name:"ChatGPT Plus", desc:"اکانت رسمی OpenAI", price:0, cat:"ai", img: BASE + "chatgpt.png" },
-  { id:11, name:"ChatGPT Go", desc:"اکانت اقتصادی", price:0, cat:"ai", img: BASE + "chatgptgo.png" },
-  { id:12, name:"Gemini Pro", desc:"اکانت پرمیوم گوگل", price:0, cat:"ai", img: BASE + "gemini.png" },
+const categories = [{ key:"all", label:"✨ همه" }];
+let products = [];
+let catalogLoaded = false;
+let catalogError = false;
 
-  // ===== پرمیوم =====
-  { id:13, name:"Telegram Premium 3 Months", desc:"تحویل فوری", price:0, cat:"premium", img: BASE + "telegram.png" },
-  { id:14, name:"Telegram Premium 6 Months", desc:"تحویل فوری", price:0, cat:"premium", img: BASE + "telegram.png" },
-  { id:15, name:"Telegram Premium 12 Months", desc:"تحویل فوری", price:0, cat:"premium", img: BASE + "telegram.png" },
-  { id:16, name:"Twitter Premium (X)", desc:"اکانت پرمیوم X", price:0, cat:"premium", img: BASE + "x.png" },
+function escapeHTML(value) {
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
 
-  // ===== گیفت کارت =====
-  { id:17, name:"Apple Gift Card $2", desc:"Apple Gift Card", price:0, cat:"gift", img: BASE + "giftcartapple.png" },
-  { id:18, name:"Apple Gift Card $10", desc:"Apple Gift Card", price:0, cat:"gift", img: BASE + "giftcartapple.png" },
-  { id:19, name:"Apple Gift Card $25", desc:"Apple Gift Card", price:0, cat:"gift", img: BASE + "giftcartapple.png" },
-  { id:20, name:"Apple Gift Card $50", desc:"Apple Gift Card", price:0, cat:"gift", img: BASE + "giftcartapple.png" },
-  { id:21, name:"Apple Gift Card $100", desc:"Apple Gift Card", price:0, cat:"gift", img: BASE + "giftcartapple.png" },
-
-  // ===== رجیستری =====
-  { id:22, name:"Mobile Registration", desc:"ثبت گوشی روی کد ملی", price:0, cat:"registry", img: BASE + "register.jpg" },
-
-  // ===== Apple ID =====
-  { id:23, name:"Apple ID Ready", desc:"اکانت اپل آماده و فعال", price:0, cat:"appleid", img: BASE + "appleid.jpg" },
-  { id:24, name:"Apple ID Personal", desc:"با ایمیل و اطلاعات خودت", price:0, cat:"appleid", img: BASE + "appleid.jpg" },
-  { id:25, name:"Apple ID Unlock", desc:"رفع قفل اکانت اپل", price:0, cat:"appleid", img: BASE + "appleid.jpg" },
-];
-
-const categories = [
-  { key:"all", label:"✨ همه" },
-  { key:"ai", label:"🧠 هوش مصنوعی" },
-  { key:"premium", label:"📱 پرمیوم" },
-  { key:"gift", label:"🍎 گیفت‌کارت" },
-  { key:"registry", label:"📲 رجیستری" },
-  { key:"appleid", label:"🆔 Apple ID" },
-];
-
+async function loadCatalog() {
+  const el = document.getElementById("products");
+  catalogLoaded = false;
+  catalogError = false;
+  el.innerHTML = '<div class="empty">در حال دریافت فهرست محصولات…</div>';
+  try {
+    const responses = await Promise.all([
+      fetch(API_BASE + "/products", { method:"GET", mode:"cors", credentials:"omit", cache:"no-store" }),
+      fetch(API_BASE + "/categories", { method:"GET", mode:"cors", credentials:"omit", cache:"no-store" })
+    ]);
+    if (!responses[0].ok || !responses[1].ok) throw new Error("Catalog request failed");
+    const [productRows, categoryRows] = await Promise.all(responses.map(response => response.json()));
+    if (!Array.isArray(productRows) || !Array.isArray(categoryRows)) throw new Error("Invalid catalog response");
+    products = productRows.map(p => ({
+      id:Number(p.id), name:String(p.name || ""), desc:String(p.description || ""),
+      price:Number(p.price || 0), cat:String(p.category_id || ""), img:String(p.image_url || "")
+    }));
+    categories.splice(0, categories.length, { key:"all", label:"✨ همه" }, ...categoryRows.map(c => ({
+      key:String(c.id), label:(String(c.emoji || "") + " " + String(c.name || "")).trim()
+    })));
+    catalogLoaded = true;
+    renderCategories();
+    renderProducts();
+  } catch (error) {
+    console.error("One Smart catalog load failed:", error);
+    catalogError = true;
+    renderProducts();
+  }
+}
 let activeCat = "all";
 let searchQuery = "";
 
@@ -619,6 +621,12 @@ function formatPrice(p) {
 
 function renderProducts() {
   const el = document.getElementById('products');
+  if (!catalogLoaded) {
+    el.innerHTML = catalogError
+      ? '<div class="empty"><div class="icon">⚠️</div>دریافت محصولات با مشکل روبه‌رو شد.<br><button class="bottom-btn primary" style="margin-top:14px" onclick="loadCatalog()">تلاش دوباره</button></div>'
+      : '<div class="empty">در حال دریافت فهرست محصولات…</div>';
+    return;
+  }
   let list = activeCat === 'all' ? products : products.filter(p => p.cat === activeCat);
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
@@ -631,9 +639,9 @@ function renderProducts() {
   el.innerHTML = list.map((p, i) => {
     return `
     <div class="card" style="animation-delay: ${i * 0.04}s" onclick="requestPrice(${p.id})">
-      <div class="img-box"><img src="${p.img}" alt="${p.name}" loading="lazy"></div>
-      <h3>${p.name}</h3>
-      <div class="desc">${p.desc}</div>
+      <div class="img-box"><img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy"></div>
+      <h3>${escapeHTML(p.name)}</h3>
+      <div class="desc">${escapeHTML(p.desc)}</div>
       <div class="price">${formatPrice(p.price)}</div>
       <button>💬 استعلام قیمت</button>
     </div>
@@ -742,7 +750,7 @@ document.getElementById('searchInput').addEventListener('input', (e) => {
 });
 
 renderCategories();
-renderProducts();
+loadCatalog();
 
 if (window.Telegram && window.Telegram.WebApp) {
   Telegram.WebApp.ready();
