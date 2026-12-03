@@ -553,7 +553,17 @@ html, body {
 const BASE = "https://saeidtiger7724-svg.github.io/onesmart-shop/logos/";
 const BOT_USERNAME = "onesmart1_bot";
 const SUPPORT_USERNAME = "manager_1smart1";
-const API_BASE = "https://expectations-attractions-invited-peter.trycloudflare.com";
+let API_BASE = "";
+async function getApiBase() {
+  const response = await fetch("./config.json", {cache:"no-store"});
+  if (!response.ok) throw new Error("دریافت تنظیمات اتصال ناموفق بود.");
+  const config = await response.json();
+  if (!config || typeof config.apiBase !== "string" ||
+      !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.apiBase)) {
+    throw new Error("آدرس API در تنظیمات معتبر نیست.");
+  }
+  return config.apiBase.replace(/\/+$/, "");
+}
 const CHANNEL_URL = "https://t.me/supprt_1smart1";
 
 function toPersian(text) {
@@ -576,6 +586,7 @@ async function loadCatalog() {
   catalogError = false;
   el.innerHTML = '<div class="empty">در حال دریافت فهرست محصولات…</div>';
   try {
+    API_BASE = await getApiBase();
     const responses = await Promise.all([
       fetch(API_BASE + "/products", { method:"GET", mode:"cors", credentials:"omit", cache:"no-store" }),
       fetch(API_BASE + "/categories", { method:"GET", mode:"cors", credentials:"omit", cache:"no-store" })
