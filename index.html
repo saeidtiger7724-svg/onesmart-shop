@@ -454,6 +454,11 @@ html, body {
 }
 .toast {
   position: fixed;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  text-align: center;
+  line-height: 1.8;
+  white-space: normal;
   bottom: 110px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
@@ -608,7 +613,7 @@ function setCat(key) {
 }
 
 function formatPrice(p) {
-  if (!p) return "رایگان";
+  if (!p) return "استعلام قیمت";
   return toPersian(p.toLocaleString('en-US')) + " تومان";
 }
 
@@ -625,15 +630,33 @@ function renderProducts() {
   }
   el.innerHTML = list.map((p, i) => {
     return `
-    <div class="card" style="animation-delay: ${i * 0.04}s" onclick="order(${p.id})">
+    <div class="card" style="animation-delay: ${i * 0.04}s" onclick="requestPrice(${p.id})">
       <div class="img-box"><img src="${p.img}" alt="${p.name}" loading="lazy"></div>
       <h3>${p.name}</h3>
       <div class="desc">${p.desc}</div>
       <div class="price">${formatPrice(p.price)}</div>
-      <button>🛒 سفارش</button>
+      <button>💬 استعلام قیمت</button>
     </div>
   `;
   }).join('');
+}
+
+// ================= استعلام قیمت =================
+function requestPrice(productId) {
+  const product = products.find(p => p.id === productId);
+  if (!product) {
+    showToast('امکان شناسایی محصول انتخاب‌شده وجود ندارد.');
+    return;
+  }
+
+  const message = 'سلام و وقت بخیر.\nبرای محصول «' + product.name + '» درخواست استعلام قیمت دارم.\nممنون می‌شوم قیمت و توضیحات تکمیلی این محصول را اعلام بفرمایید.\nبا سپاس.';
+  const opened = openTelegram(SUPPORT_USERNAME, message);
+
+  if (opened) {
+    showToast('از همراهی شما سپاسگزاریم 🌷 گفت‌وگوی پشتیبانی برای استعلام قیمت «' + product.name + '» باز شد. لطفاً پیام آماده را ارسال فرمایید. درخواست شما پس از دریافت بررسی می‌شود و پاسخ در اولین فرصت توسط ادمین ارائه خواهد شد. لطفاً تا دریافت پاسخ شکیبا باشید.');
+  } else {
+    showToast('باز کردن گفت‌وگوی پشتیبانی ممکن نشد. لطفاً دوباره تلاش فرمایید.');
+  }
 }
 
 // ================= سفارش =================
@@ -694,7 +717,7 @@ function showToast(msg) {
   }
   toast.textContent = msg;
   setTimeout(() => toast.classList.add('show'), 10);
-  setTimeout(() => toast.classList.remove('show'), 1800);
+  setTimeout(() => toast.classList.remove('show'), 5500);
 }
 
 function openSupport() {
