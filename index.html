@@ -544,6 +544,7 @@ html, body {
 </div>
 
 <div class="bottom-bar">
+  <button class="bottom-btn" id="adminEntry" type="button">🛠 مدیریت</button>
   <button class="bottom-btn" onclick="openSupport()">📞 پشتیبانی</button>
   <button class="bottom-btn primary" onclick="openChannel()">📣 کانال ما</button>
 </div>
@@ -758,5 +759,6 @@ if (window.Telegram && window.Telegram.WebApp) {
   try { Telegram.WebApp.setHeaderColor('#060810'); } catch(e) {}
 }
 </script>
+<script src="./admin-panel.js?v=1"></script>
 </body>
 </html>
