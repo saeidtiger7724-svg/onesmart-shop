@@ -1,6 +1,18 @@
 (() => {
 "use strict";
-const API="https://expectations-attractions-invited-peter.trycloudflare.com";
+let API = "";
+async function ensureApi() {
+  if (API) return API;
+  const response = await fetch("./config.json", {cache:"no-store"});
+  if (!response.ok) throw Error("دریافت تنظیمات اتصال ناموفق بود.");
+  const config = await response.json();
+  if (!config || typeof config.apiBase !== "string" ||
+      !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.apiBase)) {
+    throw Error("آدرس API در تنظیمات معتبر نیست.");
+  }
+  API = config.apiBase.replace(/\/+$/, "");
+  return API;
+}
 const tg=window.Telegram&&window.Telegram.WebApp;
 const initData=tg&&tg.initData?tg.initData:"";
 let rows=[],cats=[],editing=null;
@@ -12,18 +24,18 @@ shade.innerHTML='<div class="adm-wrap" dir="rtl"><div class="adm-head"><h2>🛠 
 document.body.appendChild(shade);
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(path,opts){if(!initData)throw Error("اطلاعات ورود تلگرام موجود نیست؛ فروشگاه را از داخل ربات باز کنید.");const r=await fetch(API+path,Object.assign({headers:{"X-Telegram-Init-Data":initData,"Content-Type":"application/json"},mode:"cors",credentials:"omit",cache:"no-store"},opts||{}));let d=null;try{d=await r.json()}catch(_){}if(!r.ok)throw Error(d&&(d.detail||d.message)||("خطای سرور "+r.status));return d}
+async function api(path,opts){await ensureApi();if(!initData)throw Error("اطلاعات ورود تلگرام موجود نیست؛ فروشگاه را از داخل ربات باز کنید.");const r=await fetch(API+path,Object.assign({headers:{"X-Telegram-Init-Data":initData,"Content-Type":"application/json"},mode:"cors",credentials:"omit",cache:"no-store"},opts||{}));let d=null;try{d=await r.json()}catch(_){}if(!r.ok)throw Error(d&&(d.detail||d.message)||("خطای سرور "+r.status));return d}
 function status(s,bad){$("admStatus").textContent=s||"";$("admStatus").className="adm-status"+(bad?" error":"")}
 function listView(){$("admListView").style.display="";$("admEditView").style.display="none";editing=null}
 function editView(p){editing=p||null;$("admListView").style.display="none";$("admEditView").style.display="";$("admFormStatus").className="adm-status";$("admFormStatus").textContent=p?"ویرایش محصول #"+p.id:"افزودن محصول جدید";$("admName").value=p?p.name||"":"";$("admDesc").value=p?p.description||"":"";$("admPrice").value=p?Number(p.price||0):0;$("admDays").value=p?Number(p.days||0):0;$("admTutorial").value=p?p.tutorial_key||"":"";$("admImage").value=p?p.image_url||"":"";$("admActive").checked=p?!!p.active:true;$("admCategory").value=p?String(p.category_id||""):(cats[0]?String(cats[0].id):"")}
 function render(){const q=$("admSearch").value.trim().toLowerCase();const a=rows.filter(p=>String(p.name||"").toLowerCase().includes(q)||String(p.id).includes(q));$("admRows").innerHTML=a.length?a.map(p=>'<div class="adm-item"><div><strong>'+esc(p.name)+'</strong><small>#'+esc(p.id)+' · '+Number(p.price||0).toLocaleString("fa-IR")+' تومان · '+(p.active?"فعال":"غیرفعال")+'</small></div><div class="adm-actions"><button class="adm-btn" data-edit="'+Number(p.id)+'">ویرایش</button><button class="adm-btn '+(p.active?"danger":"")+'" data-toggle="'+Number(p.id)+'">'+(p.active?"غیرفعال‌سازی":"فعال‌سازی")+'</button></div></div>').join(""):'<div class="adm-status">محصولی پیدا نشد.</div>'}
 async function loadRows(){status("در حال دریافت محصولات…");try{const d=await api("/admin/products");if(!Array.isArray(d))throw Error("پاسخ سرور معتبر نیست.");rows=d;render();status(rows.length+" محصول دریافت شد.");return d}catch(e){status(e.message,true);throw e}}
-async function loadCats(){const r=await fetch(API+"/categories",{mode:"cors",credentials:"omit",cache:"no-store"});if(!r.ok)throw Error("دریافت دسته‌بندی‌ها ناموفق بود.");const d=await r.json();if(!Array.isArray(d))throw Error("ساختار دسته‌بندی‌ها معتبر نیست.");cats=d;$("admCategory").innerHTML=cats.map(c=>'<option value="'+esc(c.id)+'">'+esc((c.emoji||"")+" "+(c.name||c.id))+"</option>").join("")}
+async function loadCats(){await ensureApi();const r=await fetch(API+"/categories",{mode:"cors",credentials:"omit",cache:"no-store"});if(!r.ok)throw Error("دریافت دسته‌بندی‌ها ناموفق بود.");const d=await r.json();if(!Array.isArray(d))throw Error("ساختار دسته‌بندی‌ها معتبر نیست.");cats=d;$("admCategory").innerHTML=cats.map(c=>'<option value="'+esc(c.id)+'">'+esc((c.emoji||"")+" "+(c.name||c.id))+"</option>").join("")}
 async function openPanel(){shade.classList.add("open");listView();status("در حال بارگذاری…");try{await loadCats();await loadRows()}catch(e){status(e.message,true)}}
 async function toggle(id){const p=rows.find(x=>Number(x.id)===Number(id));if(!p)return;try{await api("/admin/products/"+id,{method:"PUT",body:JSON.stringify({expected_version:Number(p.version),active:!p.active})});await loadRows();if(window.loadCatalog)await window.loadCatalog();if(window.showToast)window.showToast(p.active?"محصول غیرفعال شد.":"محصول فعال شد.")}catch(e){status(e.message,true)}}
 $("admClose").onclick=()=>shade.classList.remove("open");$("admCancel").onclick=listView;$("admAdd").onclick=()=>editView(null);$("admSearch").oninput=render;
 $("admRows").onclick=e=>{const a=e.target.closest("[data-edit]"),b=e.target.closest("[data-toggle]");if(a){const p=rows.find(x=>Number(x.id)===Number(a.dataset.edit));if(p)editView(p)}else if(b)toggle(b.dataset.toggle)};
 $("admForm").onsubmit=async e=>{e.preventDefault();const p={name:$("admName").value.trim(),description:$("admDesc").value,price:Number($("admPrice").value),category_id:$("admCategory").value,image_url:$("admImage").value.trim()||null,tutorial_key:$("admTutorial").value.trim()||null,days:Number($("admDays").value||0),active:$("admActive").checked};if(!p.name||!p.category_id||!Number.isSafeInteger(p.price)||p.price<0||!Number.isSafeInteger(p.days)||p.days<0){$("admFormStatus").textContent="اطلاعات واردشده معتبر نیست.";$("admFormStatus").className="adm-status error";return}const btn=$("admForm").querySelector('[type="submit"]');btn.disabled=true;$("admFormStatus").className="adm-status";$("admFormStatus").textContent="در حال ذخیره…";try{if(editing){p.expected_version=Number(editing.version);await api("/admin/products/"+editing.id,{method:"PUT",body:JSON.stringify(p)})}else await api("/admin/products",{method:"POST",body:JSON.stringify(p)});$("admFormStatus").textContent="ذخیره در سرور موفق بود؛ در حال به‌روزرسانی فهرست…";try{await loadRows()}catch(refreshErr){$("admFormStatus").className="adm-status error";$("admFormStatus").textContent="ذخیره در سرور انجام شد، اما دریافت دوباره فهرست ناموفق بود: "+refreshErr.message;return}if(window.loadCatalog)await window.loadCatalog();listView();status("✅ تغییرات با موفقیت ذخیره شد.")}catch(err){$("admFormStatus").textContent=err.message;$("admFormStatus").className="adm-status error"}finally{btn.disabled=false}};
-async function check(){if(!initData)return;try{const r=await fetch(API+"/admin/products",{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",headers:{"X-Telegram-Init-Data":initData}});if(r.ok)$("adminEntry").style.display="flex"}catch(e){console.warn("Admin access check failed",e)}}
+async function check(){if(!initData)return;try{await ensureApi();const r=await fetch(API+"/admin/products",{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",headers:{"X-Telegram-Init-Data":initData}});if(r.ok)$("adminEntry").style.display="flex"}catch(e){console.warn("Admin access check failed",e)}}
 document.addEventListener("DOMContentLoaded",()=>{const b=$("adminEntry");if(b)b.onclick=openPanel;check()});
 })();
