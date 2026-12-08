@@ -1,3 +1,4 @@
 {
-  "apiBase": "https://expectations-attractions-invited-peter.trycloudflare.com"
+  "apiBase": "https://expectations-attractions-invited-peter.trycloudflare.com",
+  "supportApiBase": ""
 }
