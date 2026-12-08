@@ -31,10 +31,10 @@ async function supportConfig() {
   const response = await fetch("./config.json", {cache:"no-store"});
   if (!response.ok) throw new Error("تنظیمات اتصال به API دریافت نشد.");
   const config = await response.json();
-  if (!config || typeof config.apiBase !== "string" || !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.apiBase)) {
-    throw new Error("آدرس API معتبر نیست.");
+  if (!config || typeof config.supportApiBase !== "string" || !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.supportApiBase)) {
+    throw new Error("آدرس اختصاصی API پشتیبانی هنوز در config.json تنظیم نشده است.");
   }
-  supportApiBase = config.apiBase.replace(/\/+$/, "");
+  supportApiBase = config.supportApiBase.replace(/\/+$/, "");
 }
 async function supportLogin() {
   await supportConfig();
