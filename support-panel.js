@@ -102,6 +102,8 @@ async function supportRefresh() {
         supportSelected = null;
         supportRenderMessages([]);
         supportEl("osActions").innerHTML = "";
+        supportEl("osInput").disabled = true;
+        supportEl("osSend").disabled = true;
         supportStatus("صندوق پشتیبانی خالی است.");
         return;
       }
@@ -110,9 +112,16 @@ async function supportRefresh() {
       const data = await supportApi("/support/threads/" + supportSelected + "/messages?limit=100&offset=0");
       supportRenderMessages(data.items || []);
       const thread = items.find(t => Number(t.id) === Number(supportSelected));
-      supportEl("osActions").innerHTML = thread && thread.status !== "closed" ? '<button class="os-action" id="osCloseThread">بستن گفتگو</button>' : "";
+      const isClosed = !!thread && thread.status === "closed";
+      supportEl("osInput").disabled = isClosed;
+      supportEl("osSend").disabled = isClosed;
+      supportEl("osActions").innerHTML = thread
+        ? (isClosed ? '<button class="os-action" id="osReopenThread">بازگشایی گفتگو</button>' : '<button class="os-action" id="osCloseThread">بستن گفتگو</button>')
+        : "";
       const closeButton = supportEl("osCloseThread");
+      const reopenButton = supportEl("osReopenThread");
       if (closeButton) closeButton.onclick = () => supportSetStatus("closed");
+      if (reopenButton) reopenButton.onclick = () => supportSetStatus("open");
       supportStatus("گفتگوی #" + supportSelected + " · " + (thread ? supportStatusLabel(thread.status) : ""));
     } else {
       const result = await supportApi("/me/support/threads?limit=50&offset=0");
