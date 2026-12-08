@@ -95,10 +95,10 @@ source = source.replace("@onenet_supporter", "/support")
 
 source = once(
     source,
-    "    if text.startswith('/'):\n        return\n\n    if user_id == ADMIN_ID:\n        return",
-    "    if handle_support_text(bot, message):\n        return\n\n"
-    "    if text.startswith('/'):\n        return\n\n"
-    "    if user_id == ADMIN_ID:\n        return",
+    "    text = message.text\n    user_id = message.from_user.id\n",
+    "    text = message.text\n    user_id = message.from_user.id\n\n"
+    "    if handle_support_text(bot, message):\n"
+    "        return\n",
     "support message routing",
 )
 
