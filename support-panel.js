@@ -14,7 +14,7 @@ document.head.appendChild(supportStyle);
 
 const supportShade = document.createElement("div");
 supportShade.id = "oneSupportShade";
-supportShade.innerHTML = '<section id="oneSupportPanel" dir="rtl"><header class="os-head"><strong>💬 پشتیبانی OneNet</strong><button class="os-close" id="osClose">بستن ✕</button></header><div class="os-status" id="osStatus">در حال اتصال…</div><div class="os-layout"><aside class="os-list" id="osList" hidden></aside><main class="os-chat"><div class="os-messages" id="osMessages"><div class="os-empty">در حال دریافت گفتگو…</div></div><div class="os-compose"><textarea id="osInput" maxlength="4000" placeholder="پیام خود را بنویسید…"></textarea><button class="os-send" id="osSend">ارسال</button></div><div class="os-actions" id="osActions"></div></main></div></section>';
+supportShade.innerHTML = '<section id="oneSupportPanel" dir="rtl"><header class="os-head"><strong>💬 پشتیبانی One Smart</strong><button class="os-close" id="osClose">بستن ✕</button></header><div class="os-status" id="osStatus">در حال اتصال…</div><div class="os-layout"><aside class="os-list" id="osList" hidden></aside><main class="os-chat"><div class="os-messages" id="osMessages"><div class="os-empty">در حال دریافت گفتگو…</div></div><div class="os-compose"><textarea id="osInput" maxlength="4000" placeholder="پیام خود را بنویسید…"></textarea><button class="os-send" id="osSend">ارسال</button></div><div class="os-actions" id="osActions"></div></main></div></section>';
 document.body.appendChild(supportShade);
 
 const supportEl = id => document.getElementById(id);
@@ -31,10 +31,10 @@ async function supportConfig() {
   const response = await fetch("./config.json", {cache:"no-store"});
   if (!response.ok) throw new Error("تنظیمات اتصال به API دریافت نشد.");
   const config = await response.json();
-  if (!config || typeof config.supportApiBase !== "string" || !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.supportApiBase)) {
-    throw new Error("آدرس اختصاصی API پشتیبانی هنوز در config.json تنظیم نشده است.");
+  if (!config || typeof config.apiBase !== "string" || !/^https:\/\/[a-zA-Z0-9.-]+$/.test(config.apiBase)) {
+    throw new Error("آدرس API وان‌اسمارت در config.json تنظیم نشده است.");
   }
-  supportApiBase = config.supportApiBase.replace(/\/+$/, "");
+  supportApiBase = config.apiBase.replace(/\/+$/, "");
 }
 async function supportLogin() {
   await supportConfig();
@@ -138,7 +138,7 @@ async function supportRefresh() {
       const data = await supportApi("/me/support/threads/" + supportSelected + "/messages?limit=100&offset=0");
       supportRenderMessages(data.items || []);
       supportEl("osActions").innerHTML = '<span class="os-status">گفتگو #' + supportSelected + ' · ' + supportStatusLabel(active.status) + '</span>';
-      supportStatus("پیام‌های شما فقط برای مدیران OneNet قابل مشاهده است.");
+      supportStatus("پیام‌های شما فقط برای مدیران One Smart قابل مشاهده است.");
     }
   } catch (error) {
     supportStatus(error.message, true);
@@ -184,7 +184,7 @@ async function openSupportPanel() {
   supportStatus("در حال اتصال به پشتیبانی…");
   try {
     await supportLogin();
-    supportStatus((supportMe.role === "owner" || supportMe.role === "admin") ? "صندوق پشتیبانی مدیران" : "گفتگوی خصوصی با پشتیبانی OneNet");
+    supportStatus((supportMe.role === "owner" || supportMe.role === "admin") ? "صندوق پشتیبانی مدیران" : "گفتگوی خصوصی با پشتیبانی One Smart");
     await supportRefresh();
     supportTimer = setInterval(() => {
       if (supportShade.classList.contains("open")) supportRefresh();
